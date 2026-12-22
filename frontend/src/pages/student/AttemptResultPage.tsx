@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Award, Check, Clock3, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, Check, Clock3, Copy, Download, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { getApiErrorMessage, studentApi } from "../../api/http";
@@ -17,6 +17,8 @@ export function AttemptResultPage() {
   const state = location.state as ResultLocationState | null;
   const [result, setResult] = useState<AttemptResult | null>(state?.result ?? null);
   const [error, setError] = useState("");
+  const [certificateError, setCertificateError] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (result || !attemptId) return;
@@ -30,6 +32,34 @@ export function AttemptResultPage() {
   if (!result) return <p className="py-8 text-sm text-slate-400">Loading your result…</p>;
 
   const passed = result.passed === true;
+  const verificationUrl = result.certificate_verification_code
+    ? `${window.location.origin}/verify/${result.certificate_verification_code}`
+    : "";
+
+  const downloadCertificate = async () => {
+    if (!attemptId) return;
+    setCertificateError("");
+    try {
+      const pdf = await studentApi.downloadCertificate(attemptId);
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `certificate-${attemptId}.pdf`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (requestError) {
+      setCertificateError(getApiErrorMessage(requestError));
+    }
+  };
+
+  const copyVerificationLink = async () => {
+    try {
+      await navigator.clipboard.writeText(verificationUrl);
+      setCopied(true);
+    } catch {
+      setCertificateError("Could not copy the verification link. Copy it directly from the address shown.");
+    }
+  };
 
   return (
     <>
@@ -60,6 +90,30 @@ export function AttemptResultPage() {
           </div>
         </div>
       </div>
+
+      {passed && result.certificate_status === "VALID" && result.certificate_verification_code && (
+        <section className="panel mb-6 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-semibold text-white">Your certificate is ready</h2>
+              <p className="mt-1 text-xs text-slate-400">Verification code: <span className="font-mono text-slate-200">{result.certificate_verification_code}</span></p>
+              <a className="mt-2 inline-block break-all text-xs text-cyan-300 underline" href={verificationUrl}>{verificationUrl}</a>
+            </div>
+            <div className="flex gap-2">
+              <button className="button-secondary" onClick={() => void copyVerificationLink()} type="button">
+                <Copy size={15} /> {copied ? "Copied" : "Copy verify link"}
+              </button>
+              <button className="button-primary" onClick={() => void downloadCertificate()} type="button">
+                <Download size={15} /> Download Certificate (PDF)
+              </button>
+            </div>
+          </div>
+          {certificateError && <p className="mt-3 text-sm text-rose-300">{certificateError}</p>}
+        </section>
+      )}
+      {passed && result.certificate_status === "REVOKED" && (
+        <Alert tone="info">This certificate has been revoked.</Alert>
+      )}
 
       <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard icon={<Check size={17} />} label="Correct" value={result.correct_count ?? 0} tone="text-emerald-200" />

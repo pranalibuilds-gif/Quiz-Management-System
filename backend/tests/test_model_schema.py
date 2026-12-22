@@ -2,10 +2,18 @@ from sqlalchemy import CheckConstraint, DateTime
 from sqlalchemy.dialects.postgresql import JSONB
 
 from app.db.base import Base
-from app.models import Attempt, AttemptAnswer, Question, Quiz, QuizVersion
+from app.models import (
+    Attempt,
+    AttemptAnswer,
+    Certificate,
+    NotificationLog,
+    Question,
+    Quiz,
+    QuizVersion,
+)
 
 
-def test_phase_one_registers_nine_tables() -> None:
+def test_model_registry_includes_all_tables() -> None:
     assert set(Base.metadata.tables) == {
         "users",
         "password_reset_tokens",
@@ -16,7 +24,26 @@ def test_phase_one_registers_nine_tables() -> None:
         "options",
         "attempts",
         "attempt_answers",
+        "certificates",
+        "notification_logs",
     }
+    assert any(
+        constraint.name == "uq_certificates_attempt_id"
+        for constraint in Certificate.__table__.constraints
+    )
+    assert any(
+        constraint.name == "uq_certificates_verification_code"
+        for constraint in Certificate.__table__.constraints
+    )
+    notification_index = next(
+        index
+        for index in NotificationLog.__table__.indexes
+        if index.name == "uq_notification_attempt_event"
+    )
+    assert notification_index.unique
+    assert str(notification_index.dialect_options["postgresql"]["where"]) == (
+        "attempt_id IS NOT NULL"
+    )
 
 
 def test_timestamp_columns_are_timezone_aware() -> None:

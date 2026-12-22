@@ -37,6 +37,10 @@ class Quiz(CreatedAtMixin, Base):
         ),
         CheckConstraint("max_attempts >= 1", name="ck_quizzes_max_attempts_positive"),
         CheckConstraint(
+            "negative_mark_penalty >= 0",
+            name="ck_quizzes_negative_mark_penalty_nonnegative",
+        ),
+        CheckConstraint(
             "starts_at IS NULL OR ends_at IS NULL OR ends_at > starts_at",
             name="ck_quizzes_schedule_order",
         ),
@@ -69,6 +73,12 @@ class Quiz(CreatedAtMixin, Base):
     )
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     passing_percentage: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    negative_mark_penalty: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0.00",
+    )
     max_attempts: Mapped[int] = mapped_column(Integer, nullable=False)
     thumbnail_url: Mapped[str | None] = mapped_column(String(2048))
     status: Mapped[QuizStatus] = mapped_column(
@@ -100,6 +110,10 @@ class QuizVersion(CreatedAtMixin, Base):
             name="ck_quiz_versions_passing_percentage_range",
         ),
         CheckConstraint("max_attempts >= 1", name="ck_quiz_versions_max_attempts_positive"),
+        CheckConstraint(
+            "negative_mark_penalty >= 0",
+            name="ck_quiz_versions_negative_mark_penalty_nonnegative",
+        ),
         ForeignKeyConstraint(
             ["category_id"],
             ["categories.id"],
@@ -132,6 +146,12 @@ class QuizVersion(CreatedAtMixin, Base):
     )
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     passing_percentage: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    negative_mark_penalty: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0.00",
+    )
     max_attempts: Mapped[int] = mapped_column(Integer, nullable=False)
     questions_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
 

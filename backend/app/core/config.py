@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
@@ -22,6 +23,15 @@ class Settings(BaseSettings):
     sweeper_interval_seconds: int = Field(default=30, gt=0)
     enable_sweeper: bool = True
     reset_token_ttl_seconds: int = Field(default=900, gt=0)
+    import_max_file_bytes: int = Field(default=2 * 1024 * 1024, gt=0)
+    import_max_rows: int = Field(default=500, gt=0)
+    email_backend: Literal["console", "smtp"] = "console"
+    email_from: str = "noreply@example.com"
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, gt=0, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_use_tls: bool = True
     environment: str = "development"
     admin_name: str | None = None
     admin_email: str | None = None

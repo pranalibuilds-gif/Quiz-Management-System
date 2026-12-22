@@ -27,6 +27,9 @@ class QuizCreate(BaseModel):
     difficulty: Difficulty
     duration_minutes: int = Field(gt=0)
     passing_percentage: Decimal = Field(ge=0, le=100, max_digits=5, decimal_places=2)
+    negative_mark_penalty: Decimal = Field(
+        default=Decimal("0.00"), ge=0, max_digits=5, decimal_places=2
+    )
     max_attempts: int = Field(ge=1)
     thumbnail_url: ThumbnailUrl | None = None
     starts_at: datetime | None = None
@@ -65,6 +68,7 @@ class QuizAdminOut(BaseModel):
     difficulty: Difficulty
     duration_minutes: int
     passing_percentage: Decimal
+    negative_mark_penalty: Decimal
     max_attempts: int
     thumbnail_url: str | None
     status: QuizStatus
@@ -85,6 +89,7 @@ class QuizStudentListOut(BaseModel):
     difficulty: Difficulty
     duration_minutes: int
     passing_percentage: Decimal
+    negative_mark_penalty: Decimal
     max_attempts: int
     thumbnail_url: str | None
     question_count: int

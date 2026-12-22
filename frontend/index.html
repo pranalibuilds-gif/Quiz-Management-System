@@ -6,6 +6,23 @@
     <meta name="theme-color" content="#020617" />
     <meta name="description" content="Quizboard assessment management and analytics workspace." />
     <title>Quizboard · Admin Portal</title>
+    <script>
+      try {
+        const savedTheme = localStorage.getItem("quizboard-theme");
+        const dark =
+          savedTheme === "dark" ||
+          (savedTheme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        document.documentElement.style.backgroundColor = dark ? "#020617" : "#f8fafc";
+        document.querySelector('meta[name="theme-color"]').content = dark ? "#020617" : "#f8fafc";
+      } catch {
+        const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        document.documentElement.style.backgroundColor = dark ? "#020617" : "#f8fafc";
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

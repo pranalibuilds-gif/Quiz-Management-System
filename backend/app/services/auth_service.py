@@ -22,8 +22,9 @@ from app.core.security import (
     verify_dummy_password,
     verify_password,
 )
-from app.models.enums import UserRole, UserStatus
+from app.models.enums import NotificationEventType, UserRole, UserStatus
 from app.models.user import PasswordResetToken, User
+from app.services.email_service import dispatch_notification
 
 logger = logging.getLogger(__name__)
 
@@ -98,12 +99,27 @@ async def request_password_reset(
             )
         )
         await session.commit()
-        if settings.environment == "development":
+        reset_link = f"http://localhost:5173/reset-password?token={token}"
+        try:
+            await dispatch_notification(
+                session,
+                settings,
+                user,
+                NotificationEventType.PASSWORD_RESET,
+                "Reset your password",
+                f"Use this link to reset your password: {reset_link}",
+            )
+        except Exception:
+            logger.exception(
+                "password_reset_notification_failed",
+                extra={"user_id": str(user.id)},
+            )
+        if settings.environment == "development" and settings.email_backend == "console":
             logger.info(
                 "password_reset_link",
                 extra={
                     "email": user.email,
-                    "reset_link": f"http://localhost:5173/reset-password?token={token}",
+                    "reset_link": reset_link,
                 },
             )
 

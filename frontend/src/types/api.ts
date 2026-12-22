@@ -130,6 +130,7 @@ export interface QuizAdmin {
   difficulty: Difficulty;
   duration_minutes: number;
   passing_percentage: number;
+  negative_mark_penalty: number;
   max_attempts: number;
   thumbnail_url: string | null;
   status: QuizStatus;
@@ -150,6 +151,7 @@ export interface QuizStudentList {
   difficulty: Difficulty;
   duration_minutes: number;
   passing_percentage: number;
+  negative_mark_penalty: number;
   max_attempts: number;
   thumbnail_url: string | null;
   question_count: number;
@@ -242,7 +244,34 @@ export interface ActiveAttempt {
 }
 
 export interface AttemptResult extends AttemptSummary {
+  certificate_id: UUID | null;
+  certificate_verification_code: string | null;
+  certificate_status: "VALID" | "REVOKED" | null;
   questions: AttemptReview["questions"];
+}
+
+export interface CertificateVerification {
+  verification_code: string;
+  status: "VALID" | "REVOKED";
+  recipient_name: string;
+  quiz_title: string;
+  percentage: number;
+  passed: true;
+  issued_at: ISODateTime;
+  revoked_at: ISODateTime | null;
+}
+
+export interface CertificateAdmin {
+  id: UUID;
+  attempt_id: UUID;
+  verification_code: string;
+  status: "VALID" | "REVOKED";
+  recipient_name: string;
+  quiz_title: string;
+  percentage: number;
+  issued_at: ISODateTime;
+  revoked_at: ISODateTime | null;
+  revocation_reason: string | null;
 }
 
 export type LeaderboardScope = "OVERALL" | "CATEGORY" | "MONTHLY" | "WEEKLY";
@@ -272,10 +301,24 @@ export interface QuizInput {
   difficulty: Difficulty;
   duration_minutes: number;
   passing_percentage: number;
+  negative_mark_penalty: number;
   max_attempts: number;
   thumbnail_url: string | null;
   starts_at: ISODateTime | null;
   ends_at: ISODateTime | null;
+}
+
+export interface QuestionImportRowError {
+  row_number: number;
+  error: string;
+}
+
+export interface QuestionImportReport {
+  total_rows: number;
+  imported_count: number;
+  skipped_count: number;
+  blank_rows_skipped: number;
+  errors: QuestionImportRowError[];
 }
 
 export interface AdminDashboard {
@@ -347,6 +390,9 @@ export interface AdminAttemptPage {
 
 export interface AttemptReview
   extends Omit<AdminAttempt, "user_id" | "user_name" | "user_email"> {
+  certificate_id: UUID | null;
+  certificate_verification_code: string | null;
+  certificate_status: "VALID" | "REVOKED" | null;
   correct_count: number | null;
   incorrect_count: number | null;
   unanswered_count: number | null;

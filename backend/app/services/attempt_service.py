@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models.attempt import Attempt, AttemptAnswer
+from app.models.certificate import Certificate
 from app.models.enums import AttemptStatus, QuizStatus, UserRole
 from app.models.quiz import Quiz, QuizVersion
 from app.models.user import User
@@ -24,8 +25,31 @@ from app.schemas.attempt import (
     AttemptSummaryOut,
     SaveAnswerRequest,
 )
+from app.services.certificate_service import issue_certificate_if_passed
+from app.services.email_service import dispatch_attempt_notifications
 
 FINALIZED_STATUSES = (AttemptStatus.COMPLETED, AttemptStatus.EXPIRED)
+
+
+def _calculate_score(
+    correct_marks: int,
+    incorrect_count: int,
+    penalty: Decimal,
+    total_marks: int,
+) -> tuple[Decimal, Decimal]:
+    raw_score = Decimal(correct_marks) - (Decimal(incorrect_count) * penalty)
+    final_score = max(Decimal("0.00"), raw_score).quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP,
+    )
+    percentage = (
+        (final_score / Decimal(total_marks) * Decimal("100"))
+        .quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if total_marks
+        else Decimal("0.00")
+    )
+    percentage = min(Decimal("100.00"), max(Decimal("0.00"), percentage))
+    return final_score, percentage
 
 
 async def _database_now(session: AsyncSession) -> datetime:
@@ -184,7 +208,7 @@ async def _finalize_locked_attempt(
         else:
             incorrect_count += 1
 
-    score = sum(
+    correct_marks = sum(
         question["marks"]
         for question_id, question in questions_by_id.items()
         if (
@@ -193,10 +217,11 @@ async def _finalize_locked_attempt(
             and _option_index(question)[answer.selected_option_id]["is_correct"]
         )
     )
-    attempt.score = score
-    attempt.percentage = (Decimal(score * 100) / Decimal(attempt.total_marks)).quantize(
-        Decimal("0.01"),
-        rounding=ROUND_HALF_UP,
+    attempt.score, attempt.percentage = _calculate_score(
+        correct_marks,
+        incorrect_count,
+        version.negative_mark_penalty,
+        attempt.total_marks,
     )
     attempt.correct_count = correct_count
     attempt.incorrect_count = incorrect_count
@@ -205,6 +230,10 @@ async def _finalize_locked_attempt(
     attempt.completed_at = attempt.expires_at if expired else min(db_now, attempt.expires_at)
     attempt.finalized_at = db_now
     await session.flush()
+    user = await session.scalar(select(User).where(User.id == attempt.user_id))
+    if user is None:
+        raise ConflictError("The attempt owner is unavailable.")
+    await issue_certificate_if_passed(session, attempt, user, version, db_now)
 
 
 async def _result_out(
@@ -214,6 +243,9 @@ async def _result_out(
 ) -> AttemptResultOut:
     questions_by_id = _question_index(version)
     answers = await _get_answers(session, attempt.id)
+    certificate = await session.scalar(
+        select(Certificate).where(Certificate.attempt_id == attempt.id)
+    )
     questions: list[AttemptResultQuestionOut] = []
     try:
         for question_id_text in attempt.question_order:
@@ -252,7 +284,19 @@ async def _result_out(
     except (KeyError, StopIteration, TypeError, ValueError) as exc:
         raise ConflictError("The attempt contains an invalid review snapshot.") from exc
 
-    return AttemptResultOut(**_summary_out(attempt, version).model_dump(), questions=questions)
+    return AttemptResultOut(
+        **_summary_out(attempt, version).model_dump(),
+        certificate_id=certificate.id if certificate is not None else None,
+        certificate_verification_code=(
+            certificate.verification_code if certificate is not None else None
+        ),
+        certificate_status=(
+            "REVOKED"
+            if certificate is not None and certificate.revoked_at is not None
+            else "VALID" if certificate is not None else None
+        ),
+        questions=questions,
+    )
 
 
 async def start_or_resume_attempt(
@@ -276,6 +320,7 @@ async def start_or_resume_attempt(
     )
 
     expired_existing = False
+    expired_attempt_id: UUID | None = None
     if attempt is not None:
         db_now = await _database_now(session)
         if db_now <= _grace_deadline(attempt, settings):
@@ -292,18 +337,21 @@ async def start_or_resume_attempt(
             expired=True,
         )
         expired_existing = True
+        expired_attempt_id = attempt.id
 
     quiz = await session.scalar(select(Quiz).where(Quiz.id == quiz_id).with_for_update(read=True))
     db_now = await _database_now(session)
     if quiz is None or quiz.status != QuizStatus.PUBLISHED or quiz.current_version_id is None:
         if expired_existing:
             await session.commit()
+            await dispatch_attempt_notifications(session, settings, expired_attempt_id)
         raise NotFoundError("Quiz not found.")
     if (quiz.starts_at is not None and db_now < quiz.starts_at) or (
         quiz.ends_at is not None and db_now > quiz.ends_at
     ):
         if expired_existing:
             await session.commit()
+            await dispatch_attempt_notifications(session, settings, expired_attempt_id)
         raise NotFoundError("Quiz is not available.")
 
     finalized_count = await session.scalar(
@@ -318,6 +366,7 @@ async def start_or_resume_attempt(
     if finalized_count >= quiz.max_attempts:
         if expired_existing:
             await session.commit()
+            await dispatch_attempt_notifications(session, settings, expired_attempt_id)
         raise ConflictError("You have used all attempts allowed for this quiz.")
 
     version = await session.scalar(
@@ -353,6 +402,8 @@ async def start_or_resume_attempt(
     await session.flush()
     response = await _active_attempt_out(session, attempt, version, db_now, settings)
     await session.commit()
+    if expired_attempt_id is not None:
+        await dispatch_attempt_notifications(session, settings, expired_attempt_id)
     return response
 
 
@@ -391,6 +442,7 @@ async def get_active_attempt(
             expired=True,
         )
         await session.commit()
+        await dispatch_attempt_notifications(session, settings, attempt.id)
         raise ConflictError("This attempt has expired. Use the result endpoint.")
     version = await _get_version(session, attempt)
     response = await _active_attempt_out(session, attempt, version, db_now, settings)
@@ -420,6 +472,7 @@ async def save_answer(
                 expired=True,
             )
             await session.commit()
+            await dispatch_attempt_notifications(session, settings, attempt.id)
         raise ConflictError("The answer deadline has passed.")
 
     version = await _get_version(session, attempt)
@@ -474,6 +527,7 @@ async def submit_attempt(
             expired=db_now > _grace_deadline(attempt, settings),
         )
         await session.commit()
+    await dispatch_attempt_notifications(session, settings, attempt.id)
     return await _result_out(session, attempt, version)
 
 
@@ -531,6 +585,7 @@ async def sweep_expired_attempts(
             )
         ).all()
         finalized = 0
+        finalized_attempt_ids: list[UUID] = []
         for attempt in attempts:
             db_now = await _database_now(session)
             if db_now <= _grace_deadline(attempt, settings):
@@ -544,5 +599,8 @@ async def sweep_expired_attempts(
                 expired=True,
             )
             finalized += 1
+            finalized_attempt_ids.append(attempt.id)
         await session.commit()
+        for attempt_id in finalized_attempt_ids:
+            await dispatch_attempt_notifications(session, settings, attempt_id)
         return finalized

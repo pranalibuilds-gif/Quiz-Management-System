@@ -12,11 +12,14 @@ import type {
   AttemptReview,
   Category,
   CategoryInput,
+  CertificateAdmin,
+  CertificateVerification,
   Leaderboard,
   LeaderboardScope,
   LoginRequest,
   MessageResponse,
   QuestionAdmin,
+  QuestionImportReport,
   QuestionInput,
   QuestionUpdate,
   QuizAdmin,
@@ -137,9 +140,29 @@ export const adminApi = {
   updateQuestion: (id: UUID, payload: QuestionUpdate) =>
     data(http.put<QuestionAdmin>(`/questions/${id}`, payload)),
   deleteQuestion: (id: UUID) => data(http.delete<void>(`/questions/${id}`)),
+  importQuestions: (quizId: UUID, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return data(
+      http.post<QuestionImportReport>(`/quizzes/${quizId}/questions/import`, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      }),
+    );
+  },
   attempts: (params: AttemptListParams) =>
     data(http.get<AdminAttemptPage>("/admin/attempts", { params })),
   attempt: (id: UUID) => data(http.get<AttemptReview>(`/admin/attempts/${id}`)),
+  revokeCertificate: (id: UUID, reason?: string) =>
+    data(
+      http.patch<CertificateAdmin>(`/admin/certificates/${id}/revoke`, {
+        reason: reason || null,
+      }),
+    ),
+};
+
+export const publicApi = {
+  verifyCertificate: (code: string) =>
+    data(http.get<CertificateVerification>(`/certificates/verify/${encodeURIComponent(code)}`)),
 };
 
 export const studentApi = {
@@ -169,6 +192,10 @@ export const studentApi = {
   attempts: () => data(http.get<AttemptSummary[]>("/attempts")),
   attempt: (attemptId: UUID) =>
     data(http.get<AttemptResult>(`/attempts/${attemptId}`)),
+  downloadCertificate: (attemptId: UUID) =>
+    http.get<Blob>(`/attempts/${attemptId}/certificate`, { responseType: "blob" }).then(
+      (response) => response.data,
+    ),
   leaderboard: (scope: LeaderboardScope, category_id?: UUID) =>
     data(http.get<Leaderboard>("/leaderboard", { params: { scope, category_id } })),
 };

@@ -60,13 +60,42 @@ The Vite development server runs at <http://localhost:5173>. `VITE_API_BASE_URL`
 - Published quiz edits are disabled until an Admin unpublishes the quiz. Attempts remain associated with the immutable quiz version they started with.
 - Quiz scheduling inputs are shown in local time and sent as explicit UTC timestamps.
 
+## v2 features
+
+- **Negative marking:** Each quiz can configure a uniform penalty for incorrect answers. The penalty is frozen into the published quiz version; unanswered questions are not penalized, final scores cannot fall below `0.00`, and percentages are clamped to `0.00–100.00`.
+- **Bulk question import:** Admins can import CSV or `.xlsx` files from the quiz editor. Imports enforce strict headers, upload/row limits, skip invalid rows with row-level error reports, and are unavailable while a quiz is published. Download the CSV template from the editor for the expected columns.
+- **Certificates:** Passing finalized attempts receive a certificate. PDFs are rendered on demand in memory and are not persisted. Owners and Admins can download certificates; anyone can verify a code at `/verify/:code`. Admins can revoke a certificate.
+- **Email notifications:** Password reset, quiz result, and certificate-earned notifications use the console adapter by default. Configure SMTP for delivery through a real provider.
+- **Dark mode:** Admin, Student, authentication, and public certificate verification screens include a theme toggle. The selection is persisted in browser `localStorage`; first visit follows the operating system preference.
+
+### v2 environment settings
+
+The root `.env.example` contains safe local defaults for all v2 settings:
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `IMPORT_MAX_FILE_BYTES` | Maximum bulk-import upload size | `2097152` |
+| `IMPORT_MAX_ROWS` | Maximum non-blank import rows | `500` |
+| `EMAIL_BACKEND` | `console` or `smtp` | `console` |
+| `EMAIL_FROM` | Sender address | `noreply@example.com` |
+| `SMTP_HOST` | SMTP server hostname | Unset |
+| `SMTP_PORT` | SMTP server port | `587` |
+| `SMTP_USERNAME` | Optional SMTP username | Unset |
+| `SMTP_PASSWORD` | Optional SMTP password; keep production secrets out of source control | Unset |
+| `SMTP_USE_TLS` | Start TLS for SMTP delivery | `true` |
+
+Use `EMAIL_BACKEND=smtp` and set the SMTP values through deployment secrets/environment configuration for production. The console backend is intended for local development and tests.
+
+Question formats beyond single-correct multiple choice (multiple-correct, True/False, fill-in-the-blank, matching, image-based, and code-based questions) remain deferred.
+
 ## Validation
 
 Run frontend checks from `frontend`:
 
 ```powershell
 npm ci
-npx tsc --noEmit
+npm run typecheck
+npm run lint
 npm run build
 ```
 
@@ -80,4 +109,4 @@ uv run alembic check
 uv run pytest -q
 ```
 
-For PostgreSQL integration tests, set `TEST_DATABASE_URL` to a disposable database before running `pytest`. Each test creates and removes its own isolated schema; do not use production or shared database credentials.
+For PostgreSQL integration tests, set `TEST_DATABASE_URL` to a disposable PostgreSQL database before running `pytest`. Each test creates and removes its own isolated schema; do not use production or shared database credentials. Before release, apply and verify the full Alembic chain on PostgreSQL and run the complete test suite with `TEST_DATABASE_URL` set.

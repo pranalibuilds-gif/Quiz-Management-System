@@ -18,6 +18,8 @@ export function AdminAttemptsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [revoking, setRevoking] = useState(false);
+  const [revokeReason, setRevokeReason] = useState("");
 
   const load = useCallback(async (targetPage = page) => {
     setError("");
@@ -57,6 +59,31 @@ export function AdminAttemptsPage() {
       setSelected({ row, review: await adminApi.attempt(row.attempt_id) });
     } catch (requestError) {
       setError(getApiErrorMessage(requestError));
+    }
+  };
+
+  const revokeSelectedCertificate = async () => {
+    const certificateId = selected?.review.certificate_id;
+    if (!certificateId) return;
+    setRevoking(true);
+    setError("");
+    try {
+      const certificate = await adminApi.revokeCertificate(certificateId, revokeReason.trim());
+      setSelected((current) =>
+        current
+          ? {
+              ...current,
+              review: {
+                ...current.review,
+                certificate_status: certificate.status,
+              },
+            }
+          : current,
+      );
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setRevoking(false);
     }
   };
 
@@ -162,6 +189,27 @@ export function AdminAttemptsPage() {
               <p className="font-semibold text-white">{selected.row.title}</p>
               <p className="mt-1 text-sm text-slate-400">{selected.row.user_name} · {selected.row.user_email}</p>
             </div>
+            {selected.review.certificate_id && selected.review.certificate_status === "VALID" && (
+              <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-amber-300/10 bg-amber-300/[0.03] p-3">
+                <label className="field-label min-w-56 flex-1">
+                  Revocation reason (optional)
+                  <input
+                    className="input-control"
+                    maxLength={500}
+                    onChange={(event) => setRevokeReason(event.target.value)}
+                    value={revokeReason}
+                  />
+                </label>
+                <button
+                  className="button-secondary"
+                  disabled={revoking}
+                  onClick={() => void revokeSelectedCertificate()}
+                  type="button"
+                >
+                  {revoking ? "Revoking…" : "Revoke certificate"}
+                </button>
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <StatusPill status={selected.review.status} />
               <span className="rounded-lg bg-white/[0.05] px-3 py-2 text-sm font-semibold text-white">

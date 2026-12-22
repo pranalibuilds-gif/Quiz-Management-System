@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, LockKeyhole, Plus, Send, UnlockKeyhole } from "lucide-react";
+import { ArrowLeft, CalendarClock, LockKeyhole, Plus, Send, UnlockKeyhole, Upload } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { adminApi, getApiErrorMessage } from "../../api/http";
@@ -9,6 +9,7 @@ import type {
   Category,
   Difficulty,
   QuestionAdmin,
+  QuestionImportReport,
   QuestionInput,
   QuestionUpdate,
   QuizAdmin,
@@ -24,6 +25,7 @@ interface QuizFormState {
   difficulty: Difficulty;
   duration_minutes: number;
   passing_percentage: number;
+  negative_mark_penalty: number;
   max_attempts: number;
   thumbnail_url: string;
   starts_at: string;
@@ -37,6 +39,7 @@ const EMPTY_FORM: QuizFormState = {
   difficulty: "MEDIUM",
   duration_minutes: 20,
   passing_percentage: 70,
+  negative_mark_penalty: 0,
   max_attempts: 1,
   thumbnail_url: "",
   starts_at: "",
@@ -51,6 +54,7 @@ function fromQuiz(quiz: QuizAdmin): QuizFormState {
     difficulty: quiz.difficulty,
     duration_minutes: quiz.duration_minutes,
     passing_percentage: quiz.passing_percentage,
+    negative_mark_penalty: quiz.negative_mark_penalty,
     max_attempts: quiz.max_attempts,
     thumbnail_url: quiz.thumbnail_url ?? "",
     starts_at: toLocalDateTimeInput(quiz.starts_at),
@@ -70,6 +74,9 @@ export function AdminQuizEditorPage() {
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importReport, setImportReport] = useState<QuestionImportReport | null>(null);
   const locked = quiz?.status === "PUBLISHED";
 
   const loadQuiz = useCallback(async () => {
@@ -105,6 +112,7 @@ export function AdminQuizEditorPage() {
     difficulty: form.difficulty,
     duration_minutes: Number(form.duration_minutes),
     passing_percentage: Number(form.passing_percentage),
+    negative_mark_penalty: Number(form.negative_mark_penalty),
     max_attempts: Number(form.max_attempts),
     thumbnail_url: form.thumbnail_url.trim() || null,
     starts_at: localDateTimeToUtc(form.starts_at),
@@ -201,6 +209,21 @@ export function AdminQuizEditorPage() {
     }
   };
 
+  const uploadQuestions = async () => {
+    if (!quiz || !importFile) return;
+    setImportBusy(true);
+    setQuestionError("");
+    try {
+      const report = await adminApi.importQuestions(quiz.id, importFile);
+      setImportReport(report);
+      await loadQuiz();
+    } catch (requestError) {
+      setQuestionError(getApiErrorMessage(requestError));
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
   if (loading) return <p className="py-8 text-sm text-slate-400">Loading quiz editor…</p>;
 
   return (
@@ -285,6 +308,10 @@ export function AdminQuizEditorPage() {
             <input className="input-control" disabled={locked} max={100} min={0} onChange={(event) => setForm((value) => ({ ...value, passing_percentage: Number(event.target.value) }))} required step="0.01" type="number" value={form.passing_percentage} />
           </label>
           <label className="field-label">
+            Negative mark per wrong answer
+            <input className="input-control" disabled={locked} min={0} onChange={(event) => setForm((value) => ({ ...value, negative_mark_penalty: Number(event.target.value) }))} required step="0.01" type="number" value={form.negative_mark_penalty} />
+          </label>
+          <label className="field-label">
             Thumbnail URL
             <input className="input-control" disabled={locked} onChange={(event) => setForm((value) => ({ ...value, thumbnail_url: event.target.value }))} type="url" value={form.thumbnail_url} />
           </label>
@@ -311,6 +338,55 @@ export function AdminQuizEditorPage() {
 
       {!isNew && quiz && (
         <section className="mt-6 space-y-4">
+          <div className="panel p-5">
+            <div className="mb-3 flex items-center gap-2">
+              <Upload className="text-cyan-300" size={17} />
+              <h3 className="font-semibold text-white">Bulk Import (CSV / XLSX)</h3>
+            </div>
+            <p className="mb-3 text-xs text-slate-400">
+              Template headers: question_text, marks, difficulty, option_a, option_b, correct_option; optional explanation, option_c, option_d.
+            </p>
+            <a
+              className="mb-3 inline-block text-xs text-cyan-300 underline"
+              download="question-import-template.csv"
+              href={"data:text/csv;charset=utf-8," + encodeURIComponent("question_text,marks,difficulty,explanation,option_a,option_b,option_c,option_d,correct_option\n")}
+            >
+              Download CSV template
+            </a>
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                accept=".csv,.xlsx"
+                className="text-xs text-slate-300"
+                disabled={locked}
+                onChange={(event) => setImportFile(event.target.files?.[0] ?? null)}
+                type="file"
+              />
+              <button className="button-primary" disabled={locked || importBusy || !importFile} onClick={() => void uploadQuestions()} type="button">
+                {importBusy ? "Importing…" : "Upload"}
+              </button>
+            </div>
+            {importReport && (
+              <div className="mt-4 space-y-2 text-sm">
+                <p className="text-slate-300">
+                  Imported {importReport.imported_count} · Skipped {importReport.skipped_count} · Blank rows {importReport.blank_rows_skipped}
+                </p>
+                {importReport.errors.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead><tr className="text-slate-400"><th className="py-1 pr-4">Row</th><th>Error</th></tr></thead>
+                      <tbody>
+                        {importReport.errors.map((rowError) => (
+                          <tr className="border-t border-white/10" key={rowError.row_number}>
+                            <td className="py-1 pr-4">{rowError.row_number}</td><td>{rowError.error}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h3 className="text-lg font-semibold text-white">Questions and options</h3>

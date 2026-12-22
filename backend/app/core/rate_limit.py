@@ -39,3 +39,17 @@ async def enforce_auth_rate_limit(request: Request) -> None:
     )
     if retry_after is not None:
         raise RateLimitExceeded(retry_after)
+
+
+async def enforce_certificate_verification_rate_limit(request: Request) -> None:
+    settings = request.app.state.settings
+    if not settings.rate_limit_enabled:
+        return
+    client_host = request.client.host if request.client is not None else "unknown"
+    key = f"{client_host}:/api/certificates/verify"
+    retry_after = await request.app.state.auth_rate_limiter.check(
+        key,
+        settings.auth_rate_limit_per_minute,
+    )
+    if retry_after is not None:
+        raise RateLimitExceeded(retry_after)

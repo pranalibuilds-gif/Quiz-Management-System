@@ -27,3 +27,15 @@ class AttemptStatus(StrEnum):
     IN_PROGRESS = "IN_PROGRESS"
     COMPLETED = "COMPLETED"
     EXPIRED = "EXPIRED"
+
+
+class NotificationEventType(StrEnum):
+    PASSWORD_RESET = "PASSWORD_RESET"
+    QUIZ_COMPLETED = "QUIZ_COMPLETED"
+    CERTIFICATE_EARNED = "CERTIFICATE_EARNED"
+
+
+class NotificationStatus(StrEnum):
+    SENT = "SENT"
+    FAILED = "FAILED"
+    SKIPPED = "SKIPPED"

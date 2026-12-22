@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_serializer
 
 from app.models.enums import AttemptStatus
 
@@ -15,11 +15,17 @@ class StudentRecentAttemptOut(BaseModel):
     category_id: UUID
     category_name: str
     status: AttemptStatus
-    score: int
+    score: Decimal
     total_marks: int
     percentage: Decimal
     passed: bool
     finalized_at: datetime
+
+    @field_serializer("score", when_used="json")
+    def serialize_score(self, value: Decimal) -> int | float:
+        if value == value.to_integral_value():
+            return int(value)
+        return float(value)
 
 
 class StudentDashboardOut(BaseModel):
@@ -96,13 +102,21 @@ class AdminAttemptListItemOut(BaseModel):
     quiz_version_id: UUID
     title: str
     status: AttemptStatus
-    score: int | None
+    score: Decimal | None
     total_marks: int
     percentage: Decimal | None
     passed: bool | None
     started_at: datetime
     completed_at: datetime | None
     finalized_at: datetime | None
+
+    @field_serializer("score", when_used="json")
+    def serialize_score(self, value: Decimal | None) -> int | float | None:
+        if value is None:
+            return None
+        if value == value.to_integral_value():
+            return int(value)
+        return float(value)
 
 
 class AdminAttemptListOut(BaseModel):

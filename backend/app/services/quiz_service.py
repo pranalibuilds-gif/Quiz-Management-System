@@ -94,6 +94,7 @@ async def _admin_outputs(
             difficulty=quiz.difficulty,
             duration_minutes=quiz.duration_minutes,
             passing_percentage=quiz.passing_percentage,
+            negative_mark_penalty=quiz.negative_mark_penalty,
             max_attempts=quiz.max_attempts,
             thumbnail_url=quiz.thumbnail_url,
             status=quiz.status,
@@ -146,6 +147,7 @@ async def create_quiz(session: AsyncSession, payload: QuizCreate) -> QuizAdminOu
         difficulty=payload.difficulty,
         duration_minutes=payload.duration_minutes,
         passing_percentage=payload.passing_percentage,
+        negative_mark_penalty=payload.negative_mark_penalty,
         max_attempts=payload.max_attempts,
         thumbnail_url=str(payload.thumbnail_url) if payload.thumbnail_url else None,
         starts_at=payload.starts_at,
@@ -178,6 +180,7 @@ async def update_quiz(
     quiz.difficulty = payload.difficulty
     quiz.duration_minutes = payload.duration_minutes
     quiz.passing_percentage = payload.passing_percentage
+    quiz.negative_mark_penalty = payload.negative_mark_penalty
     quiz.max_attempts = payload.max_attempts
     quiz.thumbnail_url = str(payload.thumbnail_url) if payload.thumbnail_url else None
     quiz.starts_at = payload.starts_at
@@ -201,6 +204,7 @@ def _version_matches(
         and version.difficulty == quiz.difficulty
         and version.duration_minutes == quiz.duration_minutes
         and version.passing_percentage == quiz.passing_percentage
+        and version.negative_mark_penalty == quiz.negative_mark_penalty
         and version.max_attempts == quiz.max_attempts
         and version.questions_snapshot == questions_snapshot
     )
@@ -280,6 +284,7 @@ async def publish_quiz(
             difficulty=quiz.difficulty,
             duration_minutes=quiz.duration_minutes,
             passing_percentage=quiz.passing_percentage,
+            negative_mark_penalty=quiz.negative_mark_penalty,
             max_attempts=quiz.max_attempts,
             questions_snapshot=questions_snapshot,
         )
@@ -460,6 +465,7 @@ async def list_student_quizzes(
             difficulty=version.difficulty,
             duration_minutes=version.duration_minutes,
             passing_percentage=version.passing_percentage,
+            negative_mark_penalty=version.negative_mark_penalty,
             max_attempts=version.max_attempts,
             thumbnail_url=quiz.thumbnail_url,
             question_count=question_count,
@@ -514,6 +520,7 @@ async def get_student_quiz_detail(
         difficulty=version.difficulty,
         duration_minutes=version.duration_minutes,
         passing_percentage=version.passing_percentage,
+        negative_mark_penalty=version.negative_mark_penalty,
         max_attempts=version.max_attempts,
         thumbnail_url=quiz.thumbnail_url,
         question_count=len(questions),

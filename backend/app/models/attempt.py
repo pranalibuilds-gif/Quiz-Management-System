@@ -88,7 +88,7 @@ class Attempt(CreatedAtMixin, Base):
     )
     question_order: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
     option_orders: Mapped[dict[str, list[str]]] = mapped_column(JSONB, nullable=False)
-    score: Mapped[int | None] = mapped_column(Integer)
+    score: Mapped[Decimal | None] = mapped_column(Numeric(7, 2))
     total_marks: Mapped[int] = mapped_column(Integer, nullable=False)
     percentage: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     correct_count: Mapped[int | None] = mapped_column(Integer)

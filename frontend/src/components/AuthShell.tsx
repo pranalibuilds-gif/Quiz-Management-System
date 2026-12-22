@@ -1,4 +1,5 @@
 import type { FormEvent, InputHTMLAttributes, ReactNode } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function AuthShell({
   eyebrow,
@@ -15,6 +16,9 @@ export function AuthShell({
 }) {
   return (
     <main className="relative grid min-h-screen place-items-center overflow-hidden bg-slate-950 px-5 py-12 text-slate-100">
+      <div className="absolute right-5 top-5">
+        <ThemeToggle />
+      </div>
       <div className="pointer-events-none absolute -left-40 -top-32 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-48 -right-32 h-[30rem] w-[30rem] rounded-full bg-indigo-500/10 blur-3xl" />
       <section className="relative w-full max-w-[440px] rounded-3xl border border-white/10 bg-slate-900/80 p-7 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-9">

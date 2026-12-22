@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_serializer
 
 from app.models.enums import AttemptStatus, Difficulty
 
@@ -46,7 +46,7 @@ class AttemptSummaryOut(BaseModel):
     quiz_version_id: UUID
     title: str
     status: AttemptStatus
-    score: int | None
+    score: Decimal | None
     total_marks: int
     percentage: Decimal | None
     passed: bool | None
@@ -57,6 +57,14 @@ class AttemptSummaryOut(BaseModel):
     started_at: datetime
     completed_at: datetime | None
     finalized_at: datetime | None
+
+    @field_serializer("score", when_used="json")
+    def serialize_score(self, value: Decimal | None) -> int | float | None:
+        if value is None:
+            return None
+        if value == value.to_integral_value():
+            return int(value)
+        return float(value)
 
 
 class AttemptResultOptionOut(BaseModel):
@@ -77,4 +85,7 @@ class AttemptResultQuestionOut(BaseModel):
 
 
 class AttemptResultOut(AttemptSummaryOut):
+    certificate_id: UUID | None = None
+    certificate_verification_code: str | None = None
+    certificate_status: str | None = None
     questions: list[AttemptResultQuestionOut]

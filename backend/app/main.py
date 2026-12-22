@@ -11,6 +11,7 @@ from app.api.routers.analytics import router as analytics_router
 from app.api.routers.attempts import router as attempts_router
 from app.api.routers.auth import router as auth_router
 from app.api.routers.categories import router as categories_router
+from app.api.routers.certificates import router as certificates_router
 from app.api.routers.leaderboard import router as leaderboard_router
 from app.api.routers.questions import router as questions_router
 from app.api.routers.quizzes import router as quizzes_router
@@ -63,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware)
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api")
+    app.include_router(certificates_router, prefix="/api")
     app.include_router(attempts_router, prefix="/api")
     app.include_router(analytics_router, prefix="/api")
     app.include_router(leaderboard_router, prefix="/api")

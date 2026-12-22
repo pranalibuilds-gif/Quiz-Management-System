@@ -15,6 +15,10 @@
   font-optical-sizing: auto;
 }
 
+html.dark {
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -81,4 +85,156 @@ button:disabled {
   .data-table td {
     @apply border-t border-white/[0.055] px-4 py-3.5 align-middle;
   }
+}
+
+html:not(.dark) {
+  color-scheme: light;
+  background-color: #f8fafc;
+}
+
+html:not(.dark) body {
+  color: #1e293b;
+  background-color: #f8fafc;
+}
+
+html:not(.dark) [class*="bg-slate-950"] {
+  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1)) !important;
+}
+
+html:not(.dark) [class*="bg-slate-900"],
+html:not(.dark) [class*="bg-slate-800"] {
+  background-color: rgb(226 232 240 / var(--tw-bg-opacity, 1)) !important;
+}
+
+html:not(.dark) [class*="border-white"] {
+  border-color: rgb(148 163 184 / 0.35) !important;
+}
+
+html:not(.dark) [class~="text-white"],
+html:not(.dark) [class~="text-slate-100"],
+html:not(.dark) [class~="text-slate-200"] {
+  color: #0f172a !important;
+}
+
+html:not(.dark) [class~="text-slate-300"],
+html:not(.dark) [class~="text-slate-400"],
+html:not(.dark) [class~="text-slate-500"] {
+  color: #475569 !important;
+}
+
+html:not(.dark) [class~="text-slate-600"] {
+  color: #64748b !important;
+}
+
+html:not(.dark) [class*="text-cyan-100"],
+html:not(.dark) [class*="text-cyan-200"],
+html:not(.dark) [class~="text-cyan-300"] {
+  color: #0e7490 !important;
+}
+
+html:not(.dark) [class~="text-emerald-100"],
+html:not(.dark) [class~="text-emerald-200"],
+html:not(.dark) [class~="text-emerald-300"] {
+  color: #047857 !important;
+}
+
+html:not(.dark) [class~="text-rose-100"],
+html:not(.dark) [class~="text-rose-200"],
+html:not(.dark) [class~="text-rose-300"] {
+  color: #be123c !important;
+}
+
+html:not(.dark) [class~="text-amber-100"],
+html:not(.dark) [class~="text-amber-200"],
+html:not(.dark) [class~="text-amber-300"] {
+  color: #b45309 !important;
+}
+
+html:not(.dark) [class~="text-sky-200"],
+html:not(.dark) [class~="text-sky-300"] {
+  color: #0369a1 !important;
+}
+
+html:not(.dark) [class~="text-indigo-200"],
+html:not(.dark) [class~="text-indigo-300"] {
+  color: #4338ca !important;
+}
+
+html:not(.dark) [class~="text-violet-200"],
+html:not(.dark) [class~="text-violet-300"] {
+  color: #6d28d9 !important;
+}
+
+html:not(.dark) [class~="text-orange-200"],
+html:not(.dark) [class~="text-orange-300"] {
+  color: #c2410c !important;
+}
+
+html:not(.dark) .panel {
+  border-color: #cbd5e1 !important;
+  background-color: rgb(255 255 255 / 0.92) !important;
+  box-shadow: 0 12px 30px rgb(15 23 42 / 0.06);
+}
+
+html:not(.dark) .input-control {
+  border-color: #cbd5e1 !important;
+  background-color: #fff !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) .input-control::placeholder {
+  color: #64748b !important;
+}
+
+html:not(.dark) .field-label {
+  color: #475569 !important;
+}
+
+html:not(.dark) .button-secondary,
+html:not(.dark) .table-action,
+html:not(.dark) .icon-button {
+  border-color: #cbd5e1 !important;
+  background-color: #fff !important;
+  color: #334155 !important;
+}
+
+html:not(.dark) .button-secondary:hover,
+html:not(.dark) .table-action:hover,
+html:not(.dark) .icon-button:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) .data-table {
+  color: #334155;
+}
+
+html:not(.dark) .data-table th {
+  background-color: #f1f5f9;
+  color: #475569 !important;
+}
+
+html:not(.dark) .data-table td {
+  border-color: #e2e8f0 !important;
+}
+
+html:not(.dark) .fixed.inset-0.z-50,
+html:not(.dark) .fixed.inset-0.z-30 {
+  background-color: rgb(15 23 42 / 0.5) !important;
+}
+
+html:not(.dark) .recharts-default-tooltip {
+  border-color: #cbd5e1 !important;
+  background-color: #fff !important;
+  color: #0f172a !important;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.12);
+}
+
+html:not(.dark) .recharts-tooltip-label,
+html:not(.dark) .recharts-tooltip-item {
+  color: #0f172a !important;
+}
+
+html:not(.dark) .recharts-cartesian-axis-tick text {
+  fill: #475569 !important;
 }

@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { ThemeToggle } from "./ThemeToggle";
 
 const links = [
   { to: "/student", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -100,10 +101,13 @@ export function StudentLayout() {
               <h1 className="text-sm font-semibold text-white">{title}</h1>
             </div>
           </div>
-          <div className="hidden items-center gap-2 text-xs text-slate-500 sm:flex">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            Your progress is saved
-            <ArrowUpRight size={14} />
+          <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-2 text-xs text-slate-500 sm:flex">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              Your progress is saved
+              <ArrowUpRight size={14} />
+            </div>
+            <ThemeToggle />
           </div>
         </header>
         <main className="mx-auto max-w-[1500px] px-5 py-7 md:px-8 md:py-9">

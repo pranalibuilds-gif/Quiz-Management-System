@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 from app.models.enums import UserStatus
 
@@ -45,10 +45,18 @@ class AdminAttemptHistoryItemOut(BaseModel):
     quiz_id: UUID
     quiz_title: str
     status: str
-    score: int | None
+    score: Decimal | None
     percentage: Decimal | None
     completed_at: datetime | None
     finalized_at: datetime | None
+
+    @field_serializer("score", when_used="json")
+    def serialize_score(self, value: Decimal | None) -> int | float | None:
+        if value is None:
+            return None
+        if value == value.to_integral_value():
+            return int(value)
+        return float(value)
 
 
 class AdminUserDetailOut(AdminUserListItemOut):

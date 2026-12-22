@@ -5,6 +5,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { StudentLayout } from "./components/StudentLayout";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./context/useAuth";
+import { ThemeProvider } from "./context/ThemeContext";
 import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { RegisterPage } from "./pages/auth/RegisterPage";
@@ -74,6 +75,11 @@ const AttemptResultPage = lazy(() =>
     default: module.AttemptResultPage,
   })),
 );
+const VerifyCertificatePage = lazy(() =>
+  import("./pages/VerifyCertificatePage").then((module) => ({
+    default: module.VerifyCertificatePage,
+  })),
+);
 
 function LandingRedirect() {
   const { user, isLoading } = useAuth();
@@ -109,6 +115,8 @@ function AppRoutes() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/verify" element={<VerifyCertificatePage />} />
+      <Route path="/verify/:code" element={<VerifyCertificatePage />} />
       <Route path="/student" element={<ProtectedRoute role="STUDENT"><StudentLayout /></ProtectedRoute>}>
         <Route index element={<StudentDashboardPage />} />
         <Route path="quizzes" element={<DiscoverQuizzesPage />} />
@@ -136,15 +144,17 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Suspense
-          fallback={
-            <div className="grid min-h-screen place-items-center bg-slate-950 text-sm text-slate-400">
-              Loading workspace…
-            </div>
-          }
-        >
-          <AppRoutes />
-        </Suspense>
+        <ThemeProvider>
+          <Suspense
+            fallback={
+              <div className="grid min-h-screen place-items-center bg-slate-950 text-sm text-slate-400">
+                Loading workspace…
+              </div>
+            }
+          >
+            <AppRoutes />
+          </Suspense>
+        </ThemeProvider>
       </AuthProvider>
     </BrowserRouter>
   );

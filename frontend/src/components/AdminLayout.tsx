@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { ThemeToggle } from "./ThemeToggle";
 
 const navigation = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
@@ -122,9 +123,12 @@ export function AdminLayout() {
               <h1 className="text-sm font-semibold text-white">{title ?? "Workspace"}</h1>
             </div>
           </div>
-          <div className="hidden items-center gap-2 rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-400 sm:flex">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            System online
+          <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-2 rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-400 sm:flex">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              System online
+            </div>
+            <ThemeToggle />
           </div>
         </header>
         <main className="mx-auto max-w-[1500px] px-5 py-7 md:px-8 md:py-9">

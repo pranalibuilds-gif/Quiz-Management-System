@@ -84,7 +84,7 @@ The root `.env.example` contains safe local defaults for all v2 settings:
 | `SMTP_PASSWORD` | Optional SMTP password; keep production secrets out of source control | Unset |
 | `SMTP_USE_TLS` | Start TLS for SMTP delivery | `true` |
 
-Use `EMAIL_BACKEND=smtp` and set the SMTP values through deployment secrets/environment configuration for production. The console backend is intended for local development and tests.
+Use `EMAIL_BACKEND=smtp` and set the SMTP values through deployment secrets/environment configuration for production; Docker Compose forwards these settings to the backend. The console backend is intended for local development and tests.
 
 Question formats beyond single-correct multiple choice (multiple-correct, True/False, fill-in-the-blank, matching, image-based, and code-based questions) remain deferred.
 

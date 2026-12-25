@@ -35,9 +35,7 @@ async def download_attempt_certificate(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="certificate-{certificate.id}.pdf"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="certificate-{certificate.id}.pdf"'},
     )
 
 

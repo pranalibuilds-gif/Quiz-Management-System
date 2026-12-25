@@ -43,8 +43,9 @@ def _calculate_score(
         rounding=ROUND_HALF_UP,
     )
     percentage = (
-        (final_score / Decimal(total_marks) * Decimal("100"))
-        .quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        (final_score / Decimal(total_marks) * Decimal("100")).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
         if total_marks
         else Decimal("0.00")
     )
@@ -293,7 +294,9 @@ async def _result_out(
         certificate_status=(
             "REVOKED"
             if certificate is not None and certificate.revoked_at is not None
-            else "VALID" if certificate is not None else None
+            else "VALID"
+            if certificate is not None
+            else None
         ),
         questions=questions,
     )

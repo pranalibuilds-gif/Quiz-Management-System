@@ -29,9 +29,7 @@ async def issue_certificate_if_passed(
     ):
         return None
 
-    existing = await session.scalar(
-        select(Certificate).where(Certificate.attempt_id == attempt.id)
-    )
+    existing = await session.scalar(select(Certificate).where(Certificate.attempt_id == attempt.id))
     if existing is not None:
         return existing
 

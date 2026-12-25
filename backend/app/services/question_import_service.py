@@ -77,9 +77,7 @@ def parse_xlsx(data: bytes) -> tuple[list[str], list[tuple[int, dict[str, Any]]]
         header_row = next(sheet.iter_rows(min_row=1, max_row=1, values_only=True), ())
         headers = _validate_headers(list(header_row))
         rows: list[tuple[int, dict[str, Any]]] = []
-        for row_number, values in enumerate(
-            sheet.iter_rows(min_row=2, values_only=True), start=2
-        ):
+        for row_number, values in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
             values = list(values[: len(headers)])
             values.extend([None] * (len(headers) - len(values)))
             rows.append((row_number, dict(zip(headers, values, strict=True))))
@@ -122,10 +120,7 @@ def validate_row(row: dict[str, Any]) -> ParsedQuestion:
     correct = _text(row.get("correct_option"))
     if not correct:
         raise ValueError("correct_option is required.")
-    option_by_letter = {
-        column[-1].upper(): _text(row.get(column))
-        for column in OPTION_COLUMNS
-    }
+    option_by_letter = {column[-1].upper(): _text(row.get(column)) for column in OPTION_COLUMNS}
     option_texts = [text for text, _ in options]
     if correct.upper() in option_by_letter:
         if correct.upper() in {"A", "B", "C", "D"} and option_by_letter[correct.upper()]:

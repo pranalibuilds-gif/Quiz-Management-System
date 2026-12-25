@@ -187,9 +187,7 @@ async def test_sender_failure_is_recorded_without_raising(
         "Reset link",
     )
 
-    log = await db_session.scalar(
-        select(NotificationLog).where(NotificationLog.user_id == user.id)
-    )
+    log = await db_session.scalar(select(NotificationLog).where(NotificationLog.user_id == user.id))
     assert log is not None
     assert log.status == NotificationStatus.FAILED
     assert log.error_message == "RuntimeError"
